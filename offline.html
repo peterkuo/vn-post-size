@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="VN Post Volumetric Weight — Vietnam domestic parcel volumetric weight (L×W×H/6000) vs actual weight and oversized limit checker for VNPost, Viettel Post, and GHTK.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VN Post Volumetric Weight">
+  <meta property="og:description" content="Calculate Vietnam domestic parcel volumetric weight vs actual weight and check VNPost, Viettel Post, and GHTK size limits offline.">
+  <title>VN Post Volumetric Weight</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card {
+  gap: 10px;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="volume"],
+.status-pill[data-status="bulky"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="oversized"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#chargeableValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.carrier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  min-height: 52px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn strong {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-btn small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-btn[aria-pressed="true"] small {
+  color: #e6eee9;
+}
+
+.divisor-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pill-btn {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 8px 6px;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.pill-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+.swatch-act { background: var(--accent) }
+.swatch-vol { background: #c27820 }
+.swatch-cap { border-top: 2px dashed #a63429; height: 0 }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#parcelSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.bd-cell strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 16px;
+  flex: 1 1 auto;
+}
+
+.btn-ghost {
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 600;
+  padding: 8px 16px;
+}
+
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0 }
+h3 { margin: 0 0 .35rem; font-size: 0.96rem }
+p { margin: .25rem 0 .6rem; font-size: 0.92rem; line-height: 1.5 }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: .75rem;
+  background: var(--soft);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.help-section {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+footer {
+  border-top: 1px solid #d3d3c9;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: .9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 0.75rem }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .92rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+#toast.has-action { pointer-events: auto }
+#toast:popover-open, #toast.show { opacity: 1 }
+#undoBtn {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+#undoBtn[hidden] { display: none }
+
+@media (max-width: 600px) {
+  .carrier-grid, .divisor-row { grid-template-columns: 1fr }
+  .dim-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">VN Post Volumetric Weight</strong>
+          <span class="region-badge" data-text="regionBadge">VN Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Chargeable weight</span>
+        <span id="statusPill" class="status-pill" data-status="volume">Volume surcharge</span>
+      </div>
+      <div class="hero-metric">
+        <output id="chargeableValue" dir="ltr">2.92 kg</output>
+        <span id="billedBasis" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="actualVsVolLabel">Scale vs Volumetric</span>
+        <strong id="actualVsVolValue" class="num" dir="ltr">1.50 kg · 2.92 kg</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="carrierLabel">Carrier (Vietnam domestic)</span>
+        <div class="carrier-grid" role="group">
+          <button type="button" class="seg-btn" data-carrier="vnpost">
+            <strong data-text="carrierVnpost">VNPost / EMS</strong>
+            <small data-text="carrierVnpostSub">Max 150cm · 30kg</small>
+          </button>
+          <button type="button" class="seg-btn" data-carrier="vtp">
+            <strong data-text="carrierVtp">Viettel Post</strong>
+            <small data-text="carrierVtpSub">L+W+H &lt;100cm std</small>
+          </button>
+          <button type="button" class="seg-btn" data-carrier="ghtk">
+            <strong data-text="carrierGhtk">GHTK</strong>
+            <small data-text="carrierGhtkSub">Exp ≤100cm · 20kg</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="divisorLabel">Volumetric divisor</span>
+        <div class="divisor-row" role="group">
+          <button type="button" class="pill-btn" data-divisor="6000" data-text="div6000">÷6000 (Standard / Air)</button>
+          <button type="button" class="pill-btn" data-divisor="5000" data-text="div5000">÷5000 (Special / Express)</button>
+          <button type="button" class="pill-btn" data-divisor="4000" data-text="div4000">÷4000 (Road / BBS)</button>
+        </div>
+      </div>
+
+      <div class="dim-grid">
+        <div class="field">
+          <label for="len" class="label" data-text="lengthLabel">Length (cm)</label>
+          <div class="stepper">
+            <button id="lenDown" type="button" aria-label="−5 cm">−5</button>
+            <input id="len" type="number" inputmode="decimal" min="1" max="300" step="1" value="35">
+            <button id="lenUp" type="button" aria-label="+5 cm">+5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="wid" class="label" data-text="widthLabel">Width (cm)</label>
+          <div class="stepper">
+            <button id="widDown" type="button" aria-label="−5 cm">−5</button>
+            <input id="wid" type="number" inputmode="decimal" min="1" max="300" step="1" value="25">
+            <button id="widUp" type="button" aria-label="+5 cm">+5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="hei" class="label" data-text="heightLabel">Height (cm)</label>
+          <div class="stepper">
+            <button id="heiDown" type="button" aria-label="−5 cm">−5</button>
+            <input id="hei" type="number" inputmode="decimal" min="1" max="300" step="1" value="20">
+            <button id="heiUp" type="button" aria-label="+5 cm">+5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="wt" class="label" data-text="weightLabel">Actual weight (kg)</label>
+          <div class="stepper">
+            <button id="wtDown" type="button" aria-label="−0.5 kg">−0.5</button>
+            <input id="wt" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" value="1.5">
+            <button id="wtUp" type="button" aria-label="+0.5 kg">+0.5</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Parcel Proportion &amp; Limit Check</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-act"></i><span data-text="legendActual">Actual</span></span>
+          <span class="leg-item"><i class="swatch swatch-vol"></i><span data-text="legendVol">Volumetric</span></span>
+          <span class="leg-item"><i class="swatch swatch-cap"></i><span data-text="legendLimit">Carrier cap</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="parcelSvg" viewBox="0 0 640 212" role="img" aria-label="Parcel proportion and carrier limit chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdVolWeight">Volumetric weight</span>
+          <strong id="bdVolWeight" class="num" dir="ltr">2.92 kg</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdBoxVol">Parcel volume</span>
+          <strong id="bdBoxVol" class="num" dir="ltr">17,500 cm³</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdSizeRatio">Longest / L+Girth</span>
+          <strong id="bdSizeRatio" class="num" dir="ltr">35 / 125 cm</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdPackTip">Max H to avoid vol. fee</span>
+          <strong id="bdPackTip" class="num accent-text" dir="ltr">—</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">2025–2026 Carrier Constants</h3>
+      <p data-text="rulesBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=vn-post-size&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Vietnam-specific app: UI supports Vietnamese (vi) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "VN Post Volumetric Weight",
+    "regionBadge": "VN Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "heroLabel": "Chargeable weight",
+    "kgUnit": "kg",
+    "cmUnit": "cm",
+    "billedVol": "Billed by volume (+{diff} kg vs scale)",
+    "billedAct": "Billed by actual weight (no volume penalty)",
+    "billedEq": "Exact match (actual = volumetric)",
+    "actualVsVolLabel": "Scale vs Volumetric",
+    "actualVsVolFmt": "{act} kg scale · {vol} kg vol",
+    "statusOk": "Standard OK",
+    "statusVolume": "Volume surcharge",
+    "statusBulky": "Bulky / BBS tier",
+    "statusOversized": "Oversized limit",
+    "carrierLabel": "Carrier (Vietnam domestic)",
+    "carrierVnpost": "VNPost / EMS",
+    "carrierVnpostSub": "Max 150cm · 30kg",
+    "carrierVtp": "Viettel Post",
+    "carrierVtpSub": "L+W+H <100cm std",
+    "carrierGhtk": "GHTK",
+    "carrierGhtkSub": "Exp ≤100cm · 20kg",
+    "divisorLabel": "Volumetric divisor",
+    "div6000": "÷6000 (Standard / Air)",
+    "div5000": "÷5000 (Special / Express)",
+    "div4000": "÷4000 (Road / BBS)",
+    "lengthLabel": "Length (cm)",
+    "widthLabel": "Width (cm)",
+    "heightLabel": "Height (cm)",
+    "weightLabel": "Actual weight (kg)",
+    "chartTitle": "Parcel Proportion & Limit Check",
+    "legendActual": "Actual",
+    "legendVol": "Volumetric",
+    "legendLimit": "Carrier cap",
+    "bdVolWeight": "Volumetric weight",
+    "bdBoxVol": "Parcel volume",
+    "bdSizeRatio": "Longest / L+Girth",
+    "bdPackTip": "Max H to avoid vol. fee",
+    "packTipOk": "Already optimal",
+    "packTipHeight": "H ≤ {h} cm",
+    "packTipTooSmall": "Box volume exceeds scale",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Vietnam 2025–2026 courier rules). Not official carrier billing or legal advice.",
+    "rulesHeading": "2025–2026 Carrier Constants",
+    "rulesBody": "VNPost / EMS: L×W×H ÷ 6000, max side 150 cm, L+2(W+H) ≤ 300 cm, max 30 kg. Viettel Post: ÷6000 air / ÷4000–5000 road, L+W+H ≥ 100 cm or >15 kg triggers bulky tier (max 150 cm / 30 kg). GHTK: Express ÷6000 (max 100 cm / 20 kg); larger parcels require BBS bulky service (÷4000, up to 150 cm / 50 kg).",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Designed strictly for Vietnam domestic shipping (VN). Carrier billing depends on actual service tier, hub re-measurement, and rounding increments (often 0.5 kg steps). All inputs stay locally on your device.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "VN Post Volumetric Weight ({carrier} · ÷{divisor})\nBox: {l} × {w} × {h} cm ({vol} cm³)\nActual: {act} kg · Volumetric: {volKg} kg\nChargeable: {chg} kg ({status})"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Tính cân nặng quy đổi VN",
+    "regionBadge": "Nội địa VN",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn & Quy định",
+    "close": "Đóng",
+    "heroLabel": "Trọng lượng tính cước",
+    "kgUnit": "kg",
+    "cmUnit": "cm",
+    "billedVol": "Tính theo thể tích (+{diff} kg so với cân)",
+    "billedAct": "Tính theo cân thực tế (không bị độn cước)",
+    "billedEq": "Bằng nhau (thực tế = quy đổi)",
+    "actualVsVolLabel": "Thực tế vs Quy đổi",
+    "actualVsVolFmt": "{act} kg cân · {vol} kg thể tích",
+    "statusOk": "Đạt chuẩn thường",
+    "statusVolume": "Tính cước thể tích",
+    "statusBulky": "Hàng cồng kềnh / BBS",
+    "statusOversized": "Vượt kích thước tối đa",
+    "carrierLabel": "Đơn vị vận chuyển (Nội địa VN)",
+    "carrierVnpost": "VNPost / EMS",
+    "carrierVnpostSub": "Tối đa 150cm · 30kg",
+    "carrierVtp": "Viettel Post",
+    "carrierVtpSub": "D+R+C <100cm chuẩn",
+    "carrierGhtk": "GHTK",
+    "carrierGhtkSub": "Nhanh ≤100cm · 20kg",
+    "divisorLabel": "Hệ số chia quy đổi",
+    "div6000": "÷6000 (Chuẩn / Hàng không)",
+    "div5000": "÷5000 (Nhanh / Riêng)",
+    "div4000": "÷4000 (Đường bộ / BBS)",
+    "lengthLabel": "Chiều dài (cm)",
+    "widthLabel": "Chiều rộng (cm)",
+    "heightLabel": "Chiều cao (cm)",
+    "weightLabel": "Cân nặng thực tế (kg)",
+    "chartTitle": "Tỷ lệ kiện hàng & Kiểm tra giới hạn",
+    "legendActual": "Thực tế",
+    "legendVol": "Quy đổi",
+    "legendLimit": "Giới hạn hãng",
+    "bdVolWeight": "Cân nặng quy đổi",
+    "bdBoxVol": "Thể tích hộp",
+    "bdSizeRatio": "Dài nhất / Dài+Chu vi",
+    "bdPackTip": "Chiều cao tối đa tránh cồng kềnh",
+    "packTipOk": "Đã tối ưu theo cân",
+    "packTipHeight": "Cao ≤ {h} cm",
+    "packTipTooSmall": "Hộp quá to so với cân",
+    "copySummary": "Sao chép kết quả",
+    "reset": "Đặt lại",
+    "copied": "Đã sao chép kết quả vào bộ nhớ tạm.",
+    "copyFallback": "Không sao chép được. Vui lòng chọn và sao chép trên màn hình.",
+    "resetDone": "Đã đặt lại thông số.",
+    "undo": "Hoàn tác",
+    "disclaimerShort": "Chỉ dùng ước tính tại máy (quy định nội địa VN 2025–2026). Không thay thế bảng giá chính thức của hãng.",
+    "rulesHeading": "Quy định vận chuyển nội địa 2025–2026",
+    "rulesBody": "VNPost / EMS: D×R×C ÷ 6000, cạnh dài nhất ≤ 150 cm, Dài+2(Rộng+Cao) ≤ 300 cm, tối đa 30 kg. Viettel Post: ÷6000 hàng không / ÷4000–5000 đường bộ; tổng D+R+C ≥ 100 cm hoặc >15 kg chuyển nhóm cồng kềnh (tối đa 150 cm / 30 kg). GHTK: Express ÷6000 (tối đa 100 cm / 20 kg); kiện lớn hơn chuyển dịch vụ BBS (÷4000, tối đa 150 cm / 50 kg).",
+    "regionHeading": "Phạm vi áp dụng & Miễn trừ",
+    "regionNotice": "Thiết kế riêng cho vận chuyển nội địa Việt Nam (VN). Cước thực tế phụ thuộc gói dịch vụ, đo lại tại bưu cục và bước làm tròn (thường làm tròn 0.5 kg). Toàn bộ dữ liệu chỉ lưu trên máy của bạn.",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareFailed": "Không thể chia sẻ hoặc sao chép liên kết.",
+    "moreApps": "Xem thêm ứng dụng của TaiOne ↗",
+    "moreAppsAria": "Xem thêm ứng dụng của TaiOne (mở tab mới)",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong tab mới với cài đặt riêng hoặc tải tệp HTML. Ứng dụng hiện tại của bạn vẫn giữ nguyên.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ hơn.",
+    "pastUnavailable": "Kết nối mạng và mở lại lịch sử để thử lại.",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở menu ⋮ và chọn Cài đặt hoặc Thêm vào Màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải bản HTML ngoại tuyến",
+    "browserUpdates": "Trình duyệt tự kiểm tra bản cập nhật mỗi khi bạn mở trang này.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt cập nhật”. Phiên bản mới áp dụng vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại thành tệp HTML dùng ngoại tuyến. Thao tác này không cập nhật ứng dụng đã cài.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để lấy bản mới hơn.",
+    "author": "TaiOne đọc gần giống Đài Loan (Taiwan). Mong những công cụ nhỏ này giúp ngày của bạn nhẹ nhàng hơn.",
+    "feedback": "Báo lỗi / góp ý / đề xuất",
+    "checkUpdate": "Kiểm tra và cài đặt cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng bản mới nhất.",
+    "updated": "Đã lưu bản mới. Sẽ áp dụng ở lần mở tiếp theo.",
+    "updateFailed": "Cập nhật thất bại. Hãy thử lại khi có mạng.",
+    "summaryTemplate": "Tính cân nặng quy đổi VN ({carrier} · ÷{divisor})\nKích thước: {l} × {w} × {h} cm ({vol} cm³)\nThực tế: {act} kg · Quy đổi: {volKg} kg\nTính cước: {chg} kg ({status})"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Vietnam domestic parcel volumetric weight & oversized limit model (2025-2026 rules).
+// Sources: VNPost (Vietnam Post), Viettel Post, GHTK (Giao Hang Tiet Kiem) published guidelines.
+
+const CARRIERS = Object.freeze({
+  vnpost: Object.freeze({
+    id: 'vnpost',
+    defaultDivisor: 6000,
+    stdMaxSideCm: 150,
+    stdMaxGirthLengthCm: 300,
+    bulkySum3Cm: 100,
+    stdMaxWeightKg: 30,
+    hardMaxSideCm: 150,
+    hardMaxGirthLengthCm: 300,
+    hardMaxWeightKg: 30
+  }),
+  vtp: Object.freeze({
+    id: 'vtp',
+    defaultDivisor: 6000,
+    stdMaxSideCm: 150,
+    stdMaxGirthLengthCm: 300,
+    bulkySum3Cm: 100,
+    stdMaxWeightKg: 15,
+    hardMaxSideCm: 150,
+    hardMaxGirthLengthCm: 300,
+    hardMaxWeightKg: 30
+  }),
+  ghtk: Object.freeze({
+    id: 'ghtk',
+    defaultDivisor: 6000,
+    stdMaxSideCm: 100,
+    stdMaxGirthLengthCm: 300,
+    bulkySum3Cm: 100,
+    stdMaxWeightKg: 20,
+    hardMaxSideCm: 150,
+    hardMaxGirthLengthCm: 300,
+    hardMaxWeightKg: 50
+  })
+});
+
+const VALID_DIVISORS = new Set([6000, 5000, 4000]);
+
+function clamp(n, min, max) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function roundNum(n, decimals = 2) {
+  const factor = 10 ** decimals;
+  return Math.round((n + Number.EPSILON) * factor) / factor;
+}
+
+function normalizeConfig(raw = {}) {
+  const carrier = Object.hasOwn(CARRIERS, raw.carrier) ? raw.carrier : 'vnpost';
+  const divisorNum = Number(raw.divisor);
+  const divisor = VALID_DIVISORS.has(divisorNum) ? divisorNum : CARRIERS[carrier].defaultDivisor;
+  const lengthCm = clamp(Number.isFinite(Number(raw.lengthCm)) ? roundNum(Number(raw.lengthCm), 1) : 35, 1, 300);
+  const widthCm = clamp(Number.isFinite(Number(raw.widthCm)) ? roundNum(Number(raw.widthCm), 1) : 25, 1, 300);
+  const heightCm = clamp(Number.isFinite(Number(raw.heightCm)) ? roundNum(Number(raw.heightCm), 1) : 20, 1, 300);
+  const actualKg = clamp(Number.isFinite(Number(raw.actualKg)) ? roundNum(Number(raw.actualKg), 2) : 1.5, 0.1, 150);
+
+  return {
+    schemaVersion: 1,
+    carrier,
+    divisor,
+    lengthCm,
+    widthCm,
+    heightCm,
+    actualKg
+  };
+}
+
+function evaluateParcel(raw = {}) {
+  const config = normalizeConfig(raw);
+  const spec = CARRIERS[config.carrier];
+  const { lengthCm, widthCm, heightCm, actualKg, divisor } = config;
+
+  const sorted = [lengthCm, widthCm, heightCm].sort((a, b) => b - a);
+  const longestCm = sorted[0];
+  const midCm = sorted[1];
+  const shortestCm = sorted[2];
+
+  const volumeCm3 = roundNum(lengthCm * widthCm * heightCm, 1);
+  const sum3Cm = roundNum(lengthCm + widthCm + heightCm, 1);
+  const girthPlusLengthCm = roundNum(longestCm + 2 * (midCm + shortestCm), 1);
+
+  const volumetricKg = roundNum(volumeCm3 / divisor, 2);
+  const chargeableKg = roundNum(Math.max(actualKg, volumetricKg), 2);
+  const diffKg = roundNum(volumetricKg - actualKg, 2);
+
+  let billedBy = 'equal';
+  if (volumetricKg > actualKg) billedBy = 'volumetric';
+  else if (actualKg > volumetricKg) billedBy = 'actual';
+
+  // Safe max height (along the 3rd user dimension) that keeps volumetricKg <= actualKg
+  const baseArea = lengthCm * widthCm;
+  const maxSafeHeightCm = baseArea > 0 ? Math.floor((actualKg * divisor) / baseArea) : 0;
+
+  // Oversized & Bulky limit classification per carrier
+  const flags = [];
+  if (longestCm > spec.hardMaxSideCm) flags.push('sideHard');
+  if (girthPlusLengthCm > spec.hardMaxGirthLengthCm) flags.push('girthHard');
+  if (actualKg > spec.hardMaxWeightKg) flags.push('weightHard');
+
+  if (config.carrier === 'vnpost') {
+    if (chargeableKg > spec.stdMaxWeightKg && actualKg <= spec.hardMaxWeightKg) flags.push('weightVolOver');
+    if (sum3Cm >= spec.bulkySum3Cm) flags.push('bulkySum3');
+  } else if (config.carrier === 'vtp') {
+    if (sum3Cm >= spec.bulkySum3Cm) flags.push('bulkySum3');
+    if (actualKg > spec.stdMaxWeightKg && actualKg <= spec.hardMaxWeightKg) flags.push('vtpHeavy');
+    if (volumetricKg > spec.hardMaxWeightKg && actualKg <= spec.hardMaxWeightKg) flags.push('weightVolOver');
+  } else if (config.carrier === 'ghtk') {
+    if (longestCm > spec.stdMaxSideCm && longestCm <= spec.hardMaxSideCm) flags.push('ghtkSideBbs');
+    if (chargeableKg > spec.stdMaxWeightKg && actualKg <= spec.hardMaxWeightKg) flags.push('ghtkWeightBbs');
+  }
+
+  let status = 'ok';
+  const hasHard = flags.some(f => f === 'sideHard' || f === 'girthHard' || f === 'weightHard');
+  const hasBulky = flags.some(f =>
+    f === 'weightVolOver' || f === 'bulkySum3' || f === 'vtpHeavy' || f === 'ghtkSideBbs' || f === 'ghtkWeightBbs'
+  );
+
+  if (hasHard) status = 'oversized';
+  else if (hasBulky) status = 'bulky';
+  else if (billedBy === 'volumetric') status = 'volume';
+
+  return {
+    config,
+    spec,
+    sortedCm: sorted,
+    longestCm,
+    girthPlusLengthCm,
+    sum3Cm,
+    volumeCm3,
+    volumetricKg,
+    chargeableKg,
+    diffKg,
+    billedBy,
+    maxSafeHeightCm,
+    flags,
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CARRIERS,
+    VALID_DIVISORS,
+    normalizeConfig,
+    evaluateParcel
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'vn-post-size.language';
+const stateKey = 'vn-post-size.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  carrier: 'vnpost',
+  divisor: 6000,
+  lengthCm: 35,
+  widthCm: 25,
+  heightCm: 20,
+  actualKg: 1.5
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'vn-post-size', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderDiagram(res) {
+  const svg = el('parcelSvg');
+  if (!svg) return;
+  const t = messages[currentLang()];
+  const { config, spec, longestCm, girthPlusLengthCm, volumetricKg, chargeableKg } = res;
+  const { lengthCm, widthCm, heightCm, actualKg } = config;
+
+  const nodes = [];
+
+  // Left: proportional isometric parcel box (x: 24..210, y: 18..194)
+  const maxDim = Math.max(lengthCm, widthCm, heightCm, 1);
+  const scale = 88 / maxDim;
+  const bx = Math.max(18, lengthCm * scale);
+  const by = Math.max(14, widthCm * scale * 0.65);
+  const bz = Math.max(14, heightCm * scale * 0.78);
+
+  const cx = 112;
+  const cy = 114;
+  // Isometric projection vectors
+  const dxL = -0.82 * bx * 0.55;
+  const dyL = 0.42 * bx * 0.55;
+  const dxW = 0.82 * by * 0.68;
+  const dyW = 0.42 * by * 0.68;
+  const dz = -bz * 0.78;
+
+  const p0 = [cx, cy - dz * 0.35]; // front-bottom
+  const pL = [p0[0] + dxL, p0[1] + dyL];
+  const pW = [p0[0] + dxW, p0[1] + dyW];
+  const pB = [pL[0] + dxW, pL[1] + dyW];
+
+  const t0 = [p0[0], p0[1] + dz];
+  const tL = [pL[0], pL[1] + dz];
+  const tW = [pW[0], pW[1] + dz];
+  const tB = [pB[0], pB[1] + dz];
+
+  const poly = pts => pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const fillTop = res.status === 'oversized' ? '#faeae8' : res.billedBy === 'volumetric' ? '#fbf2e1' : '#e6eee9';
+  const strokeCol = res.status === 'oversized' ? '#a63429' : res.billedBy === 'volumetric' ? '#9a5b13' : '#2f5746';
+
+  nodes.push(svgEl('polygon', { points: poly([t0, tL, tB, tW]), fill: fillTop, stroke: strokeCol, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }));
+  nodes.push(svgEl('polygon', { points: poly([t0, tL, pL, p0]), fill: '#fffef9', stroke: strokeCol, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }));
+  nodes.push(svgEl('polygon', { points: poly([t0, tW, pW, p0]), fill: '#ebe8dd', stroke: strokeCol, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }));
+  nodes.push(svgEl('text', {
+    x: 112, y: 196, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11.5, 'font-weight': 600
+  }, `${lengthCm} × ${widthCm} × ${heightCm} cm`));
+
+  // Right: 4 crisp gauge bars (Weight Actual vs Vol, Longest side, L+Girth)
+  const gx = 240;
+  const gw = 372;
+  const barH = 14;
+
+  function addBar(y, title, valText, ratio, color, limitRatio = null) {
+    nodes.push(svgEl('text', { x: gx, y: y - 5, fill: '#5b665e', 'font-size': 11.5, 'font-weight': 600 }, title));
+    nodes.push(svgEl('text', { x: gx + gw, y: y - 5, 'text-anchor': 'end', fill: '#252f28', 'font-size': 11.5, 'font-weight': 700 }, valText));
+    nodes.push(svgEl('rect', { x: gx, y, width: gw, height: barH, rx: 5, fill: '#ebe8dd' }));
+    const w = Math.max(4, Math.min(1, ratio) * gw);
+    nodes.push(svgEl('rect', { x: gx, y, width: w, height: barH, rx: 5, fill: color }));
+    if (limitRatio !== null && limitRatio > 0 && limitRatio <= 1) {
+      const lx = gx + limitRatio * gw;
+      nodes.push(svgEl('line', {
+        x1: lx, y1: y - 2, x2: lx, y2: y + barH + 2,
+        stroke: '#a63429', 'stroke-width': 1.6, 'stroke-dasharray': '3 2'
+      }));
+    }
+  }
+
+  const maxWScale = Math.max(spec.stdMaxWeightKg, chargeableKg, 1) * 1.15;
+  addBar(34, t.legendActual, `${actualKg.toFixed(2)} kg`, actualKg / maxWScale, '#2f5746', spec.stdMaxWeightKg / maxWScale);
+  addBar(78, t.legendVol, `${volumetricKg.toFixed(2)} kg`, volumetricKg / maxWScale, '#c27820', spec.stdMaxWeightKg / maxWScale);
+
+  const sideLimit = spec.stdMaxSideCm;
+  const maxSideScale = Math.max(sideLimit * 1.15, longestCm, 1);
+  addBar(
+    126,
+    t.bdSizeRatio.split('/')[0].trim(),
+    `${longestCm} / ${sideLimit} cm`,
+    longestCm / maxSideScale,
+    longestCm > spec.hardMaxSideCm ? '#a63429' : longestCm > sideLimit ? '#c27820' : '#2f5746',
+    sideLimit / maxSideScale
+  );
+
+  const girthLimit = spec.hardMaxGirthLengthCm;
+  const maxGirthScale = Math.max(girthLimit * 1.1, girthPlusLengthCm, 1);
+  addBar(
+    174,
+    'L + 2(W+H)',
+    `${girthPlusLengthCm} / ${girthLimit} cm`,
+    girthPlusLengthCm / maxGirthScale,
+    girthPlusLengthCm > girthLimit ? '#a63429' : '#2f5746',
+    girthLimit / maxGirthScale
+  );
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateParcel(state);
+  state = res.config;
+
+  const pill = el('statusPill');
+  const statusMap = {
+    ok: t.statusOk,
+    volume: t.statusVolume,
+    bulky: t.statusBulky,
+    oversized: t.statusOversized
+  };
+  pill.dataset.status = res.status;
+  pill.textContent = statusMap[res.status];
+
+  el('chargeableValue').textContent = res.chargeableKg.toFixed(2) + ' ' + t.kgUnit;
+  if (res.billedBy === 'volumetric') {
+    el('billedBasis').textContent = t.billedVol.replace('{diff}', Math.abs(res.diffKg).toFixed(2));
+  } else if (res.billedBy === 'actual') {
+    el('billedBasis').textContent = t.billedAct;
+  } else {
+    el('billedBasis').textContent = t.billedEq;
+  }
+
+  el('actualVsVolValue').textContent = t.actualVsVolFmt
+    .replace('{act}', state.actualKg.toFixed(2))
+    .replace('{vol}', res.volumetricKg.toFixed(2));
+
+  for (const btn of document.querySelectorAll('[data-carrier]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.carrier === state.carrier));
+  }
+  for (const btn of document.querySelectorAll('[data-divisor]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.divisor) === state.divisor));
+  }
+
+  const syncNum = (id, val) => {
+    const inp = el(id);
+    if (document.activeElement !== inp) inp.value = String(val);
+  };
+  syncNum('len', state.lengthCm);
+  syncNum('wid', state.widthCm);
+  syncNum('hei', state.heightCm);
+  syncNum('wt', state.actualKg);
+
+  el('bdVolWeight').textContent = res.volumetricKg.toFixed(2) + ' ' + t.kgUnit;
+  el('bdBoxVol').textContent = Math.round(res.volumeCm3).toLocaleString('en-US') + ' cm³';
+  el('bdSizeRatio').textContent = `${res.longestCm} / ${res.girthPlusLengthCm} ${t.cmUnit}`;
+
+  if (res.billedBy !== 'volumetric') {
+    el('bdPackTip').textContent = t.packTipOk;
+  } else if (res.maxSafeHeightCm >= 1) {
+    el('bdPackTip').textContent = t.packTipHeight.replace('{h}', String(res.maxSafeHeightCm));
+  } else {
+    el('bdPackTip').textContent = t.packTipTooSmall;
+  }
+
+  renderDiagram(res);
+}
+
+// Carrier & Divisor events
+for (const btn of document.querySelectorAll('[data-carrier]')) {
+  btn.onclick = () => {
+    const carrier = btn.dataset.carrier;
+    const defaultDiv = CARRIERS[carrier].defaultDivisor;
+    state = normalizeConfig({ ...state, carrier, divisor: defaultDiv });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-divisor]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, divisor: Number(btn.dataset.divisor) });
+    saveState();
+    render();
+  };
+}
+
+function wireStepper(inputId, downId, upId, field, step, minVal) {
+  el(downId).onclick = () => {
+    state = normalizeConfig({ ...state, [field]: Math.max(minVal, state[field] - step) });
+    saveState();
+    render();
+  };
+  el(upId).onclick = () => {
+    state = normalizeConfig({ ...state, [field]: state[field] + step });
+    saveState();
+    render();
+  };
+  el(inputId).oninput = () => {
+    const v = Number(el(inputId).value);
+    if (Number.isFinite(v) && v >= minVal) {
+      state = normalizeConfig({ ...state, [field]: v });
+      saveState();
+      render();
+    }
+  };
+  el(inputId).onblur = () => {
+    el(inputId).value = String(state[field]);
+  };
+}
+
+wireStepper('len', 'lenDown', 'lenUp', 'lengthCm', 5, 1);
+wireStepper('wid', 'widDown', 'widUp', 'widthCm', 5, 1);
+wireStepper('hei', 'heiDown', 'heiUp', 'heightCm', 5, 1);
+wireStepper('wt', 'wtDown', 'wtUp', 'actualKg', 0.5, 0.1);
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateParcel(state);
+  const carrierName = state.carrier === 'vnpost' ? t.carrierVnpost
+    : state.carrier === 'vtp' ? t.carrierVtp : t.carrierGhtk;
+  const statusMap = {
+    ok: t.statusOk,
+    volume: t.statusVolume,
+    bulky: t.statusBulky,
+    oversized: t.statusOversized
+  };
+  const text = t.summaryTemplate
+    .replace('{carrier}', carrierName)
+    .replace('{divisor}', String(state.divisor))
+    .replace('{l}', String(state.lengthCm))
+    .replace('{w}', String(state.widthCm))
+    .replace('{h}', String(state.heightCm))
+    .replace('{vol}', Math.round(res.volumeCm3).toLocaleString('en-US'))
+    .replace('{act}', state.actualKg.toFixed(2))
+    .replace('{volKg}', res.volumetricKg.toFixed(2))
+    .replace('{chg}', res.chargeableKg.toFixed(2))
+    .replace('{status}', statusMap[res.status]);
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.copied : t.copyFallback);
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { canUndo: true, durationMs: 3600 });
+};
+
+if (undoBtn) {
+  undoBtn.onclick = () => {
+    if (!lastUndoSnapshot) return;
+    state = normalizeConfig(lastUndoSnapshot);
+    lastUndoSnapshot = null;
+    saveState();
+    render();
+    toast.classList.remove('show', 'has-action');
+    undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  };
+}
+
+translate();
+</script>
+</body>
+</html>
