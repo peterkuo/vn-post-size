@@ -48,3 +48,5 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-post-size
 ## 已知限制與下一步
 - 實務上各家業者可能採 0.5 kg 進位或偏遠／特別貨品附加費，本試算以公開體積重與超規門檻為基準。
 - **下一步**：由常駐「GH 發布員」依序執行 `gh repo create`、推送 `main`、啟用 Pages 與投遞 `directory-queue`（`data-region="VN"`、`Beta` 標籤）。轉正（移除 `Beta`）前可補齊 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+- 2026-12-27 (v001): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。

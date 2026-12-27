@@ -20,6 +20,7 @@
 
 * { box-sizing: border-box }
 
+[hidden] { display: none !important; }
 /* Keep the backdrop full-bleed and the header below the upper blur. */
 :root { --top-gap: 40px }
 @supports (height: 1svh) {
@@ -530,6 +531,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
   align-items: center;
   gap: 10px;
 }
+#toast:not(:popover-open):not(.show) { display: none; }
 #toast.has-action { pointer-events: auto }
 #toast:popover-open, #toast.show { opacity: 1 }
 #undoBtn {
