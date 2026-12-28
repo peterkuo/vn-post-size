@@ -1,5 +1,7 @@
 # VN Post Volumetric Weight (`vn-post-size`)
 
+[Open the app](https://peterkuo.github.io/vn-post-size/)
+
 **Public Directory**: https://peterkuo.github.io/webApps/
 
 A 100% client-side, offline-capable volumetric weight and oversized parcel limit calculator for Vietnam domestic shipping (`VN` region only). Compares volumetric weight (`L × W × H ÷ 6000` default, plus `÷5000` and `÷4000` presets) against actual scale weight and checks carrier size/weight limits for **VNPost / EMS**, **Viettel Post**, and **GHTK**.
