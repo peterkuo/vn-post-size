@@ -1,5 +1,20 @@
 'use strict';
 
+// Annual review is a maintenance checkpoint, not a statutory sunset.
+const LAW_META = Object.freeze({
+  region: 'VN',
+  taxYear: 2026,
+  effectiveFrom: null, // VNPost publishes specifications without a commencement date.
+  reviewDue: '2026-12-31',
+  authority: "VNPost · Bưu kiện",
+  officialUrl: 'https://vnpost.vn/vi/dich-vu/chuyen-phat-trong-nuoc-dn/buu-kien'
+});
+
+function needsLawReview(now = new Date()) {
+  // Both jurisdictions use UTC+7, including at the year boundary.
+  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
+}
+
 // Vietnam domestic parcel volumetric weight & oversized limit model (2025-2026 rules).
 // Sources: VNPost (Vietnam Post), Viettel Post, GHTK (Giao Hang Tiet Kiem) published guidelines.
 
@@ -144,6 +159,7 @@ function evaluateParcel(raw = {}) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META, needsLawReview,
     CARRIERS,
     VALID_DIVISORS,
     normalizeConfig,

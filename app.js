@@ -79,7 +79,22 @@ function currentLang() {
   return choice || detectLanguage(navigator.languages, navigator.language);
 }
 
+function updateLawNotice() {
+  const banner = el('lawWarning');
+  banner.hidden = !needsLawReview();
+  banner.textContent = currentLang() === 'en'
+    ? 'Review due. Check the latest official guidance before using these estimates.'
+    : 'Đã đến hạn rà soát. Hãy kiểm tra thông báo chính thức mới nhất trước khi dùng kết quả.';
+  for (const node of document.querySelectorAll('.law-source')) {
+    node.textContent = LAW_META.taxYear + ' · ' + LAW_META.authority;
+    node.title = LAW_META.officialUrl;
+  }
+}
+document.addEventListener('visibilitychange', updateLawNotice);
+window.addEventListener('pageshow', updateLawNotice);
+
 function translate() {
+  updateLawNotice();
   const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
@@ -265,6 +280,20 @@ function renderDiagram(res) {
   svg.replaceChildren(...nodes);
 }
 
+function validateParcel() {
+  const bad = document.querySelector('.controls-card input:invalid');
+  const warning = el('parcelError');
+  warning.hidden = !bad;
+  document.querySelector('.hero-card').hidden = !!bad;
+  document.querySelector('.chart-card').hidden = !!bad;
+  el('copySummary').disabled = !!bad;
+  if (!bad) return;
+  const label = document.querySelector('label[for="' + bad.id + '"]');
+  warning.textContent = (label?.textContent || bad.id) + ' · ' + bad.min + '–' + bad.max + ' · Δ ' + bad.step;
+  el('chargeableValue').textContent = '—';
+  el('statusPill').textContent = '';
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
@@ -276,7 +305,10 @@ function render() {
     ok: t.statusOk,
     volume: t.statusVolume,
     bulky: t.statusBulky,
-    oversized: t.statusOversized
+    oversized: res.flags.includes('weightHard')
+      ? (currentLang() === 'vi' ? 'Vượt khối lượng tối đa' : 'Over weight limit') +
+        (res.flags.some(flag => flag === 'sideHard' || flag === 'girthHard') ? ' · ' + t.statusOversized : '')
+      : t.statusOversized
   };
   pill.dataset.status = res.status;
   pill.textContent = statusMap[res.status];
@@ -323,12 +355,14 @@ function render() {
   }
 
   renderDiagram(res);
+  validateParcel();
 }
 
 // Carrier & Divisor events
 for (const btn of document.querySelectorAll('[data-carrier]')) {
   btn.onclick = () => {
     const carrier = btn.dataset.carrier;
+    if (carrier === state.carrier) return;
     const defaultDiv = CARRIERS[carrier].defaultDivisor;
     state = normalizeConfig({ ...state, carrier, divisor: defaultDiv });
     saveState();
@@ -356,6 +390,7 @@ function wireStepper(inputId, downId, upId, field, step, minVal) {
     render();
   };
   el(inputId).oninput = () => {
+    if (!el(inputId).validity.valid) return validateParcel();
     const v = Number(el(inputId).value);
     if (Number.isFinite(v) && v >= minVal) {
       state = normalizeConfig({ ...state, [field]: v });
@@ -363,9 +398,7 @@ function wireStepper(inputId, downId, upId, field, step, minVal) {
       render();
     }
   };
-  el(inputId).onblur = () => {
-    el(inputId).value = String(state[field]);
-  };
+
 }
 
 wireStepper('len', 'lenDown', 'lenUp', 'lengthCm', 5, 1);
@@ -382,7 +415,10 @@ el('copySummary').onclick = async () => {
     ok: t.statusOk,
     volume: t.statusVolume,
     bulky: t.statusBulky,
-    oversized: t.statusOversized
+    oversized: res.flags.includes('weightHard')
+      ? (currentLang() === 'vi' ? 'Vượt khối lượng tối đa' : 'Over weight limit') +
+        (res.flags.some(flag => flag === 'sideHard' || flag === 'girthHard') ? ' · ' + t.statusOversized : '')
+      : t.statusOversized
   };
   const text = t.summaryTemplate
     .replace('{carrier}', carrierName)

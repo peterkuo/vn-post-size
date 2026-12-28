@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="VN" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -39,10 +39,10 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+    <p id="lawWarning" role="status" hidden></p>
 
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
@@ -60,6 +60,7 @@
     </section>
 
     <section class="card controls-card">
+      <small id="parcelError" role="alert" hidden></small>
       <div class="field">
         <span class="label" data-text="carrierLabel">Carrier (Vietnam domestic)</span>
         <div class="carrier-grid" role="group">
@@ -92,7 +93,7 @@
           <label for="len" class="label" data-text="lengthLabel">Length (cm)</label>
           <div class="stepper">
             <button id="lenDown" type="button" aria-label="−5 cm">−5</button>
-            <input id="len" type="number" inputmode="decimal" min="1" max="300" step="1" value="35">
+            <input size="1" id="len" type="number" required inputmode="decimal" min="1" max="300" step="0.1" value="35">
             <button id="lenUp" type="button" aria-label="+5 cm">+5</button>
           </div>
         </div>
@@ -101,7 +102,7 @@
           <label for="wid" class="label" data-text="widthLabel">Width (cm)</label>
           <div class="stepper">
             <button id="widDown" type="button" aria-label="−5 cm">−5</button>
-            <input id="wid" type="number" inputmode="decimal" min="1" max="300" step="1" value="25">
+            <input size="1" id="wid" type="number" required inputmode="decimal" min="1" max="300" step="0.1" value="25">
             <button id="widUp" type="button" aria-label="+5 cm">+5</button>
           </div>
         </div>
@@ -110,7 +111,7 @@
           <label for="hei" class="label" data-text="heightLabel">Height (cm)</label>
           <div class="stepper">
             <button id="heiDown" type="button" aria-label="−5 cm">−5</button>
-            <input id="hei" type="number" inputmode="decimal" min="1" max="300" step="1" value="20">
+            <input size="1" id="hei" type="number" required inputmode="decimal" min="1" max="300" step="0.1" value="20">
             <button id="heiUp" type="button" aria-label="+5 cm">+5</button>
           </div>
         </div>
@@ -119,7 +120,7 @@
           <label for="wt" class="label" data-text="weightLabel">Actual weight (kg)</label>
           <div class="stepper">
             <button id="wtDown" type="button" aria-label="−0.5 kg">−0.5</button>
-            <input id="wt" type="number" inputmode="decimal" min="0.1" max="150" step="0.1" value="1.5">
+            <input size="1" id="wt" type="number" required inputmode="decimal" min="0.1" max="150" step="0.01" value="1.5">
             <button id="wtUp" type="button" aria-label="+0.5 kg">+0.5</button>
           </div>
         </div>
@@ -167,6 +168,7 @@
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      <small class="law-source"></small>
     </section>
   </main>
 
@@ -175,6 +177,7 @@
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <button id="share" type="button" data-text="share">Share</button>
 
@@ -186,6 +189,7 @@
     <section class="help-section">
       <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
       <p data-text="regionNotice"></p>
+      <small class="law-source"></small>
     </section>
 
     <!-- web:install -->
